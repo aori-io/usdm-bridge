@@ -72,15 +72,25 @@ async function checkSanctionsApi(
   sanctionsApiUrl: string,
   address: string,
 ): Promise<boolean> {
-  const origin = sanctionsApiUrl.trim().replace(/\/+$/, '');
-  if (!origin.startsWith('https://')) {
-    throw new Error(`sanctionsApiUrl must use https:// (got ${sanctionsApiUrl})`);
+  let base: URL;
+  try {
+    base = new URL(sanctionsApiUrl.trim());
+  } catch {
+    throw new Error('sanctionsApiUrl must be a valid https:// URL');
   }
+  if (base.protocol !== 'https:' || base.username || base.password) {
+    throw new Error('sanctionsApiUrl must use an https:// origin without credentials');
+  }
+  const basePath = base.pathname.replace(/\/+$/, '');
+  const endpoint = new URL(
+    `${basePath}/v1/check/${encodeURIComponent(address)}?only=sanctions`,
+    base.origin,
+  );
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), SANCTIONS_API_TIMEOUT_MS);
   try {
     const res = await fetch(
-      `${origin}/v1/check/${encodeURIComponent(address)}?only=sanctions`,
+      endpoint,
       {
         headers: { Accept: 'application/json' },
         signal: controller.signal,
