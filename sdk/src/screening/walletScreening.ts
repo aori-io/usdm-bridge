@@ -82,10 +82,9 @@ async function checkSanctionsApi(
     throw new Error('sanctionsApiUrl must use an https:// origin without credentials');
   }
   const basePath = base.pathname.replace(/\/+$/, '');
-  const endpoint = new URL(
-    `${basePath}/v1/check/${encodeURIComponent(address)}?only=sanctions`,
-    base.origin,
-  );
+  const endpoint = new URL(base.origin);
+  endpoint.pathname = `${basePath}/v1/check/${encodeURIComponent(address)}`;
+  endpoint.searchParams.set('only', 'sanctions');
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), SANCTIONS_API_TIMEOUT_MS);
   try {
